@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Happy Birthday — Slideshow & Flip-Book</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:linear-gradient(135deg,#ffe6f2 0%,#fff9e6 50%,#e6f7ff 100%);--card:#fff;--accent:#ff6b9a;--muted:#6b6b6b}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Poppins',system-ui,Arial;background:var(--bg);color:#222;display:flex;align-items:center;justify-content:center;min-height:100vh}
+.wrap{width:100%;max-width:980px;padding:28px}
+.card{background:var(--card);border-radius:18px;padding:20px;box-shadow:0 18px 50px rgba(0,0,0,0.12)}
+.header{display:flex;gap:12px;align-items:flex-start}
+.title{font-size:1.6rem;font-weight:700}
+.subtitle{color:var(--muted);font-size:0.95rem}
+.controls-row{display:flex;gap:12px;align-items:center;margin-top:12px}
+.btn{background:#f3f4f6;border:0;padding:8px 12px;border-radius:10px;cursor:pointer;font-weight:600}
+.btn.accent{background:linear-gradient(90deg,var(--accent),#ff947d);color:white}
+.row{display:flex;gap:18px;margin-top:18px}
+.left{flex:1}
+.right{width:360px}
+
+/* Slideshow */
+.slideshow{position:relative;height:420px;border-radius:14px;overflow:hidden;background:#fff}
+.slide{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;transition:opacity 900ms ease,transform 900ms ease;transform:scale(1.03)}
+.slide.show{opacity:1;transform:scale(1)}
+.slide .caption{position:absolute;left:18px;bottom:18px;background:rgba(255,255,255,0.88);padding:10px 14px;border-radius:12px;font-weight:600}
+.slide .overlay{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0.03),rgba(0,0,0,0.18))}
+
+.slide-fallback{display:flex;align-items:center;justify-content:center;height:100%;font-weight:700;color:#fff;font-size:1.3rem}
+
+/* Playback bar */
+.playbar{display:flex;align-items:center;gap:10px;padding:10px 6px}
+.playbar input[type=range]{flex:1}
+
+/* Book */
+.book-wrap{display:flex;gap:16px;align-items:flex-start}
+.book{width:320px;height:220px;perspective:1200px}
+.book-inner{width:100%;height:100%;position:relative;transform-style:preserve-3d;transition:transform 700ms cubic-bezier(.18,.9,.32,1)}
+.book.open .book-inner{transform:rotateY(-160deg)}
+.book-page{position:absolute;width:100%;height:100%;left:0;top:0;background:linear-gradient(180deg,#fff,#fffaf6);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,0.12);padding:18px;display:flex;align-items:center;justify-content:center;text-align:center}
+.book-page:nth-child(1){z-index:6}
+.book-page:nth-child(2){z-index:5;transform:translateX(6px) translateY(6px)}
+.book-page:nth-child(3){z-index:4;transform:translateX(12px) translateY(12px)}
+.book-page:nth-child(4){z-index:3;transform:translateX(18px) translateY(18px)}
+
+.book-controls{display:flex;flex-direction:column;gap:8px}
+.small{font-size:0.9rem;padding:6px 8px;border-radius:8px}
+
+/* QR area */
+.qr-box{background:#fafafa;padding:12px;border-radius:12px;display:flex;flex-direction:column;gap:8px;align-items:center}
+#qrcode{width:220px;height:220px}
+
+.footer{margin-top:18px;display:flex;justify-content:space-between;align-items:center}
+.note{color:var(--muted);font-size:0.9rem}
+
+@media (max-width:900px){.row{flex-direction:column}.right{width:100%}.slideshow{height:280px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <div class="header">
+      <div>
+        <div class="title">🎉 Happy Birthday — Surprise Page</div>
+        <div class="subtitle">Scan the QR on this page (or generate one) to open the slideshow + flip-book messages.</div>
+      </div>
+      <div style="margin-left:auto;text-align:right">
+        <small class="note">Tip: After hosting, open this live URL and use "Generate QR" to get a QR code that points to the hosted page.</small>
+      </div>
+    </div>
+
+    <div class="controls-row">
+      <button id="playAll" class="btn accent">Play Slideshow</button>
+      <button id="muteToggle" class="btn">Unmute Music</button>
+      <button id="generateQR" class="btn">Generate QR for this page</button>
+      <button id="downloadQR" class="btn" title="Download QR (after generation)">Download QR</button>
+      <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
+        <label class="small">Slide time</label>
+        <select id="slTime" class="small">
+          <option value="1800">1.8s</option>
+          <option value="2500" selected>2.5s</option>
+          <option value="3500">3.5s</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="left">
+        <div class="slideshow" id="slideshow">
+          <!-- Try adding images/images/img1.jpg etc. If not present, fallback SVG slides will show -->
+          <div class="slide" data-caption="Happy Birthday! 🥳" style="background-image:url('images/img1.jpg')">
+            <div class="overlay"></div>
+            <div class="caption">Happy Birthday! 🥳</div>
+          </div>
+          <div class="slide" data-caption="Wishing you joy and laughter" style="background-image:url('images/img2.jpg')">
+            <div class="overlay"></div>
+            <div class="caption">Wishing you joy and laughter</div>
+          </div>
+          <div class="slide" data-caption="May all your wishes come true ✨" style="background-image:url('images/img3.jpg')">
+            <div class="overlay"></div>
+            <div class="caption">May all your wishes come true ✨</div>
+          </div>
+
+          <!-- Fallback slides (SVG backgrounds if images missing) -->
+          <div class="slide" data-caption="You're amazing 💖" style="background:#ff9ab3;">
+            <div class="slide-fallback">You're amazing 💖</div>
+            <div class="caption">You're amazing 💖</div>
+          </div>
+          <div class="slide" data-caption="Celebrate with cake 🎂" style="background:#ffd27a;">
+            <div class="slide-fallback">Celebrate with cake 🎂</div>
+            <div class="caption">Celebrate with cake 🎂</div>
+          </div>
+        </div>
+
+        <div class="playbar">
+          <button id="prev" class="btn">◀ Prev</button>
+          <button id="pausePlay" class="btn">Pause</button>
+          <button id="next" class="btn">Next ▶</button>
+          <input id="seek" type="range" min="0" max="100" value="0">
+        </div>
+      </div>
+
+      <div class="right">
+        <div class="book-wrap">
+          <div class="book" id="book">
+            <div class="book-inner">
+              <div class="book-page">To the most wonderful person — you light up every room. 💖</div>
+              <div class="book-page">May your day be filled with love, cake, and laughter. 🎂</div>
+              <div class="book-page">Keep shining. Keep smiling. Happy Birthday! ✨</div>
+              <div class="book-page">From: [Your Name]<br><small>With all my love</small></div>
+            </div>
+          </div>
+
+          <div style="flex:1;display:flex;flex-direction:column;gap:10px">
+            <div style="font-weight:600">Flip-book Preview</div>
+            <div style="font-size:0.95rem;color:#444">Open the book and flip pages to preview the messages. Edit the text inside the .book-page elements to personalize.</div>
+            <div style="display:flex;gap:8px;margin-top:auto">
+              <button id="openBook" class="btn small">Open Book</button>
+              <button id="flipPrev" class="btn small">Prev</button>
+              <button id="flipNext" class="btn small">Next</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="height:18px"></div>
+
+        <div class="qr-box">
+          <div style="font-weight:700">QR for this page</div>
+          <div id="qrcode"></div>
+          <div style="font-size:0.9rem;color:var(--muted);text-align:center">Click "Generate QR for this page" to create a QR code pointing to the page's URL. Then click Download.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <div class="note">After hosting: open the hosted URL and press "Generate QR for this page". Then download and share the QR.</div>
+      <div style="font-size:0.9rem;color:var(--muted)">Made with ❤️ — edit messages & images to personalize</div>
+    </div>
+  </div>
+</div>
+
+<!-- Background music (optional). Keep muted initially to avoid autoplay blocking. Replace src with your file if you like. -->
+<audio id="bgm" loop muted>
+  <!-- You can uncomment and set a valid audio path: <source src="audio/happy.mp3" type="audio/mpeg"> -->
+</audio>
+
+<!-- QRCode library (CDN). This is used to build the QR inside the page. -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<script>
+// Helpful utilities
+const $ = (s, ctx=document) => ctx.querySelector(s);
+const $$ = (s, ctx=document) => Array.from(ctx.querySelectorAll(s));
+
+// Slideshow behavior
+(function(){
+  const slides = $$('.slide');
+  let idx = 0; let playing = true; let timer = null;
+  const durationSel = $('#slTime');
+  const seek = $('#seek');
+
+  // show only slides that have content; hide blank background-image placeholders
+  function show(i){
+    slides.forEach((s, j)=>{
+      s.classList.toggle('show', j === i);
+    });
+    seek.value = Math.round(((i)/(slides.length-1))*100);
+  }
+
+  function next(){ idx = (idx+1) % slides.length; show(idx); }
+  function prev(){ idx = (idx-1 + slides.length) % slides.length; show(idx); }
+  function play(){ playing = true; $('#pausePlay').textContent = 'Pause'; step(); }
+  function pause(){ playing = false; $('#pausePlay').textContent = 'Play'; clearTimeout(timer); }
+  function step(){ clearTimeout(timer); timer = setTimeout(()=>{ next(); if(playing) step(); }, parseInt(durationSel.value)); }
+
+  $('#next').addEventListener('click', ()=>{ pause(); next(); });
+  $('#prev').addEventListener('click', ()=>{ pause(); prev(); });
+  $('#pausePlay').addEventListener('click', ()=>{ playing ? pause() : play(); });
+  $('#playAll').addEventListener('click', ()=>{ play(); document.querySelector('html').scrollTop = 0; });
+  durationSel.addEventListener('change', ()=>{ if(playing) step(); });
+
+  seek.addEventListener('input', e => {
+    const val = parseInt(e.target.value);
+    idx = Math.round((val/100)*(slides.length-1));
+    show(idx); pause();
+  });
+
+  show(0); step();
+})();
+
+// Flip-book logic
+(function(){
+  const book = $('#book'); const inner = book.querySelector('.book-inner');
+  const pages = $$('.book-page'); let top = 0; const max = pages.length - 1;
+  function refresh(){ pages.forEach((p,i)=>{ const offset = i*6; p.style.zIndex = pages.length - i; p.style.transform = `translateX(${offset}px) translateY(${offset}px)`; p.style.opacity = i <= top ? 1 : 0.96; }); }
+  function openClose(){ book.classList.toggle('open'); $('#openBook').textContent = book.classList.contains('open') ? 'Close Book' : 'Open Book'; }
+  function next(){ if(top < max){ top++; refresh(); } }
+  function prev(){ if(top > 0){ top--; refresh(); } }
+  $('#openBook').addEventListener('click', openClose);
+  $('#flipNext').addEventListener('click', next);
+  $('#flipPrev').addEventListener('click', prev);
+  refresh();
+})();
+
+// Music control
+(function(){
+  const bgm = $('#bgm'); const muteBtn = $('#muteToggle');
+  muteBtn.addEventListener('click', ()=>{
+    if(bgm.muted){ bgm.muted = false; muteBtn.textContent = 'Mute Music'; bgm.play().catch(()=>{}); }
+    else{ bgm.muted = true; muteBtn.textContent = 'Unmute Music'; }
+  });
+})();
+
+// QR generation (generates QR pointing to window.location.href)
+(function(){
+  const qbox = $('#qrcode'); let qr = null;
+  function clearQR(){ qbox.innerHTML = ''; qr = null; }
+  function generate(){ clearQR(); const url = window.location.href; qr = new QRCode(qbox, {text:url,width:220,height:220,colorDark:'#000000',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.H}); }
+  function download(){ if(!qbox.querySelector('img') && !qbox.querySelector('canvas')){ alert('Generate the QR first.'); return; }
+    // If using canvas
+    const img = qbox.querySelector('img');
+    if(img){ // svg or img tag
+      const src = img.src; const a=document.createElement('a'); a.href=src; a.download='birthday_page_qr.png'; a.click(); }
+    else{
+      const canvas = qbox.querySelector('canvas'); const a=document.createElement('a'); a.href = canvas.toDataURL('image/png'); a.download = 'birthday_page_qr.png'; a.click(); }
+  }
+
+  $('#generateQR').addEventListener('click', generate);
+  $('#downloadQR').addEventListener('click', download);
+
+  // Optionally auto-generate on page load when on a hosted origin (not file://)
+  if(location.protocol.startsWith('http')){
+    // small delay so page finishes rendering
+    setTimeout(()=>{ generate(); }, 600);
+  }
+})();
+
+// small helper: if an image path returns 404, we want to show fallback; so we'll check background images
+(function(){
+  const slides = $$('.slide');
+  slides.forEach(sl => {
+    const bg = (sl.style.backgroundImage || '').replace(/(^url\()|\)$|\"/g, '');
+    if(bg && bg !== 'none' && !bg.startsWith('data:')){
+      // try to load
+      const img = new Image(); img.src = bg; img.onload = ()=>{}; img.onerror = ()=>{ sl.style.backgroundImage = 'none'; };
+    }
+  });
+})();
+</script>
+</body>
+</html>
